@@ -1,0 +1,10 @@
+import fs from "node:fs"; import assert from "node:assert";
+import { F, predict, daily, GAPS, tipped, rng, makePair } from "../site/core.js";
+const { x, p } = JSON.parse(fs.readFileSync(new URL("./parity.json", import.meta.url)));
+let worst = 0; x.forEach((r, i) => worst = Math.max(worst, Math.abs(predict(Object.fromEntries(F.map((f, j) => [f, r[j]]))) - p[i])));
+assert(worst < 1e-4, "Pythonと不一致 " + worst);
+assert.deepEqual(daily(20261223), daily(20261223));
+let bad = 0, left = 0, n = 0, noWhy = 0;
+for (let d = 0; d < 200; d++) daily(20270101 + d).forEach(([a, b], k) => { const g = predict(a) - predict(b); n++; if (Math.abs(Math.abs(g) - GAPS[k]) > .03) bad++; if (g > 0) left++; if (!tipped(...(g > 0 ? [a, b] : [b, a])).length) noWhy++; });
+assert(bad / n < .01, "難しさのずれ " + bad); assert(left / n > .42 && left / n < .58, "左右の偏り " + left / n);
+console.log("OK 最大誤差", worst.toExponential(1), "左が正解", (left / n).toFixed(2), "難しさのずれ", bad, "理由なし", noWhy, "/", n);
