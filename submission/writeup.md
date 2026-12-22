@@ -96,5 +96,5 @@ A bot that copies human timing still passes our check. The demo has no server, s
 ## Sources
 
 1. M+R Benchmarks, as reported by iDonate: https://www.idonate.com/blog/how-is-your-donation-experience-stacking-up-to-benchmarks
-2. UNRIC on Freerice: https://unric.org/en/freerice/
+2. Freerice FAQ: https://freerice.com/frequently-asked-questions
 3. Stackmatix, Facebook ads CPM by country, 2026: https://stackmatix.com/blog/facebook-ads-cpm-by-country-2026
