@@ -16,13 +16,13 @@ LightGBM, 140 small trees, trained on 11,565 past PetFinder.my listings of singl
 
 | 5-fold validation, no rescuer in both train and test | Home First | Age only |
 |---|---|---|
-| AUC, home within 30 days | 0.687 | 0.617 |
+| AUC, home within 30 days | 0.689 | 0.618 |
 
-Predicted chances are within about 2 points of the real rate in all ten deciles (`test/metrics.json`).
+Predicted chances are within 3 points of the real rate in all ten deciles.
 
-On real past listings the model has never seen:
+On real past listings the model has never seen (Kaggle notebook run):
 
-- The favourite was home first in 83% of round-one style pairs and 61% of round-five style pairs, so the rounds do get harder.
+- The favourite was home first in 84% of round-one style pairs and 60% of round-five style pairs, so the rounds do get harder.
 - Of the pets it would choose for the daily money (the longest predicted wait of ten), 51% had no home after 100 days. A random pick gives 27% and the oldest of ten gives 37%.
 
 `notebook/cells.py` holds the full analysis and `notebook/build.py` turns it into the Kaggle notebook.

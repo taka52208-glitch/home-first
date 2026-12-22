@@ -22,7 +22,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 warnings.filterwarnings("ignore")
 T0 = time.time()
-paths = glob.glob("/kaggle/input/**/petfinder-adoption-prediction/train/train.csv", recursive=True) + glob.glob(globals().get("LOCAL", "") or "none")
+paths = [p for s in ("", "*/") for p in glob.glob(f"/kaggle/input/{s}petfinder-ai-fur-good/petfinder-adoption-prediction/train/train.csv")] + glob.glob(globals().get("LOCAL", "") or "none")
 raw = pd.read_csv(paths[0])
 d = raw[raw.Quantity == 1].reset_index(drop=True)
 print(f"{len(raw):,} listings, {len(d):,} of them for a single pet, {d.RescuerID.nunique():,} rescuers")
