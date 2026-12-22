@@ -1,0 +1,15 @@
+{
+ "id": "sakamoto36/home-first-who-waits-the-longest",
+ "title": "Home First: who waits the longest",
+ "code_file": "home-first-who-waits-the-longest.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": false,
+ "competition_sources": [
+  "petfinder-ai-fur-good"
+ ],
+ "dataset_sources": [],
+ "kernel_sources": []
+}
