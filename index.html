@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Home First: which pet found a family sooner?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><path d=%22M3 14h26l-4 13H7z%22 fill=%22%231f6f5c%22/><circle cx=%2216%22 cy=%2210%22 r=%226%22 fill=%22%23f6b73c%22/></svg>"><title>Home First: which pet found a family sooner?</title>
 <meta name="description" content="Five quick guesses a day. Sponsors fill a bowl for the pets that wait the longest.">
 <style>
 :root{--ink:#2b2320;--paper:#fff6e6;--tile:#fff;--leaf:#1f6f5c;--sun:#f6b73c;--clay:#c8492f;--line:#e6d5b8;--soft:#6d5f55}
@@ -16,6 +16,7 @@ h1{font-size:clamp(1.4rem,6vw,2rem);line-height:1.15;margin:18px 0 6px;text-wrap
 dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:.86rem}dt{color:var(--soft)}dd{margin:0;text-align:right}dl .hit{background:#fdeec9}
 .pct{margin-top:8px;font-weight:800;font-size:1.5rem;font-variant-numeric:tabular-nums}.pct small{display:block;font-weight:400;font-size:.8rem;color:var(--soft)}
 .say{margin-top:14px;min-height:4.5em}.go{font:inherit;font-weight:700;background:var(--leaf);color:#fff;border:0;border-radius:12px;padding:13px 22px;cursor:pointer;margin-top:8px}.go.alt{background:transparent;color:var(--leaf);border:2px solid var(--leaf);padding:11px 20px}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--sun)}.row{display:flex;flex-wrap:wrap;gap:10px}
 .bowl{background:var(--tile);border-radius:18px;border:2px solid var(--line);padding:16px;margin:16px 0;display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center}
 details{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}summary{font-weight:700;cursor:pointer;padding:6px 0}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}label{font-size:.86rem;color:var(--soft);min-width:0}select,input{display:block;width:100%;font:inherit;color:var(--ink);padding:9px;border:1px solid #b9a688;border-radius:9px;background:#fff}
@@ -29,20 +30,25 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}label{fo
 </main><script type="module">
 import {MODEL} from "./model.js";
 import {daily,dayKey,predict,tipped,art,SHOW,ageText} from "./core.js";
-const $=s=>document.querySelector(s),key=dayKey(),rounds=daily(key),pct=x=>Math.round(x*100)+"%",PER=.05;
-let i=0,log=[],store={};try{store=JSON.parse(localStorage.homefirst||"{}")}catch{}
+import {SESSION,BOWL,PER_BOWL,GIFT,review} from "./fund.js";
+const $=s=>document.querySelector(s),key=dayKey(),rounds=daily(key),pct=x=>Math.round(x*100)+"%";
+let i=0,log=[],times=[],t0=0,trusted=true,store={};try{store=JSON.parse(localStorage.homefirst||"{}")}catch{}
 const save=()=>{try{localStorage.homefirst=JSON.stringify(store)}catch{}};
 const rows=(p,o,hit=[])=>Object.entries(SHOW).filter(([k,[,f]])=>f(p[k])!==f(o[k])).map(([k,[n,f]])=>`<dt class="${hit.includes(k)?"hit":""}">${n}</dt><dd class="${hit.includes(k)?"hit":""}">${f(p[k])}</dd>`).join("");
 const dots=()=>$("#dots").innerHTML=rounds.map((_,k)=>`<i class="${k<log.length?(log[k]?"ok":"no"):k===i?"now":""}"></i>`).join("");
 function show(){dots();const[a,b]=rounds[i];$("#stage").innerHTML=`<h1>Who is more likely to have a home within 30 days?</h1><p class="sub">Tap a pet. Only their differences are listed. Round ${i+1} of ${rounds.length}.</p><div class="pair">${[a,b].map((p,k)=>`<button class="pet" data-k="${k}">${art(p)}<b class="n">${p.name}</b><dl>${rows(p,k?a:b)}</dl></button>`).join("")}</div><div class="say"></div>`;
- document.querySelectorAll(".pet").forEach(e=>e.onclick=()=>answer(+e.dataset.k))}
+ document.querySelectorAll(".pet").forEach(e=>e.onclick=v=>{times.push(performance.now()-t0);trusted&&=v.isTrusted;answer(+e.dataset.k)});t0=performance.now()}
 function answer(k){const P=rounds[i],q=P.map(predict),w=q[0]>q[1]?0:1,ok=k===w,why=tipped(P[w],P[1-w]);log.push(ok?1:0);dots();
  document.querySelectorAll(".pet").forEach((e,j)=>{e.disabled=true;if(j===w)e.classList.add("win");else if(j===k)e.classList.add("miss");e.querySelector("dl").innerHTML=rows(P[j],P[1-j],why);e.insertAdjacentHTML("beforeend",`<div class="pct">${pct(q[j])}<small>of similar pets are home in 30 days</small></div>`)});
  $(".say").innerHTML=`<p><b>${ok?"Yes, "+P[w].name+".":"It was "+P[w].name+"."}</b> ${why.length?"Biggest difference: "+why.map(f=>SHOW[f][0].toLowerCase()).join(" and ")+".":"Many small differences add up here."}</p><button class="go">${i<rounds.length-1?"Next pair":"Fill the bowl"}</button>`;
  $(".go").onclick=()=>{i++;i<rounds.length?show():end(true)};$(".go").focus({preventScroll:true});$(".go").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
-function end(fresh){if(fresh){store={day:key,log,total:(store.total||0)+rounds.length*PER};save()}dots();
+function end(fresh){if(fresh){const v=review(times,trusted);store={day:key,log,v,games:(store.games||0)+(v.ok?1:0),gifts:store.gifts||0};save()}dots();
  const wait=rounds.flat().sort((a,b)=>predict(a)-predict(b))[0],n=log.reduce((a,b)=>a+b,0);
- $("#stage").innerHTML=`<h1>${n} of ${rounds.length}. The bowl is filled.</h1><p>A sponsor pays $${(rounds.length*PER).toFixed(2)} for your five rounds. You pay nothing.</p><div class="bowl">${art(wait)}<div><b>Today it goes to ${wait.name}</b><p>${ageText(wait.Age)} old. Only ${pct(predict(wait))} of similar pets are home in 30 days, the longest wait of today's ten.</p></div></div><p class="sub">You have raised $${store.total.toFixed(2)} so far. Demo: the sponsor and payment are simulated.</p><button class="go" id="sh">Share my result</button><p class="sub">New pairs at 00:00 UTC.</p>`;
+ const c=store.games%PER_BOWL,full=store.games>0&&c===0,have=full?PER_BOWL:c;
+ $("#stage").innerHTML=`<h1>${n} of ${rounds.length} today.</h1>${store.v.ok?`<p>A sponsor adds ${(SESSION*100).toFixed(1)} cents for your game. You pay nothing.</p>`:`<p>This game was too ${store.v.why==="even"?"regular":"quick"} to count for the sponsor. Your score still stands. Take your time tomorrow.</p>`}<div class="bowl">${art(wait)}<div><b>Today's bowl is for ${wait.name}</b><p>${ageText(wait.Age)} old. Only ${pct(predict(wait))} of similar pets are home in 30 days, the longest wait of today's ten.</p></div></div>
+ <div class="bar" role="img" aria-label="${have} of ${PER_BOWL} games"><i style="width:${100*have/PER_BOWL}%"></i></div><p class="sub">${have} of ${PER_BOWL} games toward your next bowl ($${BOWL.toFixed(2)}).</p>
+ <div class="row"><button class="go" id="sh">Share my result</button><button class="go alt" id="gift">Give ${GIFT} bowls, $${(GIFT*BOWL).toFixed(2)}</button></div><p class="sub" id="gm">Demo: the sponsor and all payments are simulated. New pairs at 00:00 UTC.</p>`;
+ $("#gift").onclick=()=>{store.gifts=(store.gifts||0)+GIFT;save();$("#gm").textContent=`Thank you. ${store.gifts} bowls given so far. This was a simulated payment, nothing was charged.`};
  $("#sh").onclick=async()=>{const t=`Home First ${key}: ${log.map(x=>x?"🟢":"🔴").join("")} ${n}/${rounds.length}\n${location.href}`;try{navigator.share?await navigator.share({text:t}):(await navigator.clipboard.writeText(t),$("#sh").textContent="Copied")}catch(e){if(e.name!=="AbortError")$("#sh").textContent="Could not copy"}}}
 const O={Type:["Animal",[[1,"dog"],[2,"cat"]]],Age:["Age in months"],Gender:0,MaturitySize:0,FurLength:0,Mixed:0,Vaccinated:0,Dewormed:0,Sterilized:0,Health:0,Fee:["Fee (RM)"],PhotoAmt:["Number of photos"],DescLen:["Story length (letters)"]};
 const L={Gender:[1,2],MaturitySize:[1,2,3,4],FurLength:[1,2,3],Mixed:[1,0],Vaccinated:[1,2,3],Dewormed:[1,2,3],Sterilized:[1,2,3],Health:[1,2,3]},D={Age:[3,240],Fee:[0,3000],PhotoAmt:[3,30],DescLen:[250,6000]};
