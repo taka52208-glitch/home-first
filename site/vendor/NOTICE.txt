@@ -1,0 +1,5 @@
+dinov2-small-int8.onnx
+  DINOv2 small by Meta AI, Apache License 2.0 (https://github.com/facebookresearch/dinov2).
+  int8 ONNX export from https://huggingface.co/onnx-community/dinov2-small, revision 8b1f705a.
+ort.wasm.bundle.min.mjs, ort-wasm-simd-threaded.wasm
+  ONNX Runtime Web 1.31.1 by Microsoft, MIT License (https://github.com/microsoft/onnxruntime).

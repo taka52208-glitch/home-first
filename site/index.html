@@ -20,16 +20,17 @@ dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-s
 .bowl{background:var(--tile);border-radius:18px;border:2px solid var(--line);padding:16px;margin:16px 0;display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center}
 details{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}summary{font-weight:700;cursor:pointer;padding:6px 0}
 form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}label{font-size:.86rem;color:var(--soft);min-width:0}select,input{display:block;width:100%;font:inherit;color:var(--ink);padding:9px;border:1px solid #b9a688;border-radius:9px;background:#fff}
-#res{font-size:1.05rem}.note{font-size:.84rem;color:var(--soft)}
+.shot{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:10px}.shot img{width:72px;height:72px;object-fit:cover;border-radius:9px}.shot img[hidden]{display:none}#res{font-size:1.05rem}.note{font-size:.84rem;color:var(--soft)}
 </style></head><body><main>
 <header><span class="logo">Home First</span><div class="dots" id="dots" role="img" aria-label="progress"></div></header>
 <section id="stage" aria-live="polite"></section>
 <details><summary>Rescuers: check a new listing</summary>
-<p class="sub">Enter one dog or cat. Nothing leaves your device.</p><form id="f"></form><p id="res" aria-live="polite"></p></details>
+<p class="sub">Enter one dog or cat. Nothing leaves your device.</p><form id="f"></form><p class="shot"><label>First photo, optional<input id="ph" type="file" accept="image/*"></label><img id="pv" alt="" hidden></p><p class="note" id="ps" aria-live="polite">The first photo you add loads a photo reader (about 40 MB).</p><p id="res" aria-live="polite"></p></details>
 <details><summary>How the answers are made</summary><p class="note" id="how"></p></details>
 </main><script type="module">
 import {MODEL} from "./model.js";
 import {daily,dayKey,predict,tipped,art,SHOW,ageText} from "./core.js";
+import {readPhoto,predictPhoto} from "./photo.js";
 import {SESSION,BOWL,PER_BOWL,GIFT,review} from "./fund.js";
 const $=s=>document.querySelector(s),key=dayKey(),rounds=daily(key),pct=x=>Math.round(x*100)+"%";
 let i=0,log=[],times=[],t0=0,trusted=true,store={};try{store=JSON.parse(localStorage.homefirst||"{}")}catch{}
@@ -53,7 +54,10 @@ function end(fresh){if(fresh){const v=review(times,trusted);store={day:key,log,v
 const O={Type:["Animal",[[1,"dog"],[2,"cat"]]],Age:["Age in months"],Gender:0,MaturitySize:0,FurLength:0,Mixed:0,Vaccinated:0,Dewormed:0,Sterilized:0,Health:0,Fee:["Fee (RM)"],PhotoAmt:["Number of photos"],DescLen:["Story length (letters)"]};
 const L={Gender:[1,2],MaturitySize:[1,2,3,4],FurLength:[1,2,3],Mixed:[1,0],Vaccinated:[1,2,3],Dewormed:[1,2,3],Sterilized:[1,2,3],Health:[1,2,3]},D={Age:[3,240],Fee:[0,3000],PhotoAmt:[3,30],DescLen:[250,6000]};
 $("#f").innerHTML=Object.keys(O).map(k=>D[k]?`<label>${O[k][0]}<input name="${k}" type="number" min="0" max="${D[k][1]}" value="${D[k][0]}" required></label>`:`<label>${O[k]?O[k][0]:SHOW[k][0]}<select name="${k}">${(O[k]?O[k][1]:L[k].map(v=>[v,SHOW[k][1](v)])).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`).join("");
-const check=()=>{const f=$("#f");if(!f.checkValidity()){$("#res").textContent="Please fill every number within its range.";return}const p=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,+v])),q=predict(p);$("#res").innerHTML=`<b>${pct(q)}</b> of similar pets were home within 30 days. The average is ${pct(MODEL.metrics.base_rate)}. ${q<.4?"This one may need extra support.":""}`};
+let seen=null,turn=0;
+const check=()=>{const f=$("#f");if(!f.checkValidity()){$("#res").textContent="Please fill every number within its range.";return}const p=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,+v])),base=predict(p),q=seen?predictPhoto(p,seen):base;$("#res").innerHTML=`<b>${pct(q)}</b> of similar pets were home within 30 days. The average is ${pct(MODEL.metrics.base_rate)}. ${seen?`The facts alone give ${pct(base)}. `:""}${q<.4?"This one may need extra support.":""}`};
+$("#ph").onchange=async e=>{const f=e.target.files[0],me=++turn,pv=$("#pv"),say=t=>$("#ps").textContent=t;seen=null;if(pv.src)URL.revokeObjectURL(pv.src);pv.hidden=true;check();if(!f){say("No photo in use.");return}
+ say("Reading the photo on your device. The first time can take a minute.");try{const r=await readPhoto(f);if(me!==turn)return;seen=r;pv.src=URL.createObjectURL(f);pv.hidden=false;const n=$("[name=PhotoAmt]");if(+n.value<1)n.value=1;say("Photo read on your device. The score may reflect breed, coat or the picture itself. We have not tested whether a better photo of the same pet brings a home sooner.");check()}catch(x){if(me!==turn)return;console.warn(x);say("This photo could not be read. The result below uses the facts only.")}};
 $("#f").oninput=check;$("#f").onsubmit=e=>{e.preventDefault();check()};check();
 const m=MODEL.metrics;$("#how").textContent=`All pets here are fictional drawings. The percentages come from a small model trained on ${m.rows.toLocaleString("en")} past PetFinder.my listings of single dogs and cats. It ranks a pet that found a home within 30 days above one that did not ${Math.round(m.auc*100)}% of the time on rescuers it had never seen (age alone: ${Math.round(m.auc_age_only*100)}%). These are patterns, not causes. Do not skip neutering, vaccines or deworming to change a number here.`;
 if(store.day===key&&store.log?.length===rounds.length){log=store.log;i=rounds.length;end(false)}else show();

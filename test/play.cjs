@@ -1,8 +1,8 @@
 // 使い方: NODE_PATH=$(npm root -g) CHROME=$(which google-chrome) node test/play.cjs 出力先
 const P = require('puppeteer-core'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '../site'), T = { '.html': 'text/html', '.js': 'text/javascript' };
+const root = path.join(__dirname, '../site'), T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' };
 (async () => {
-  const s = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : path.basename(q.url)); fs.existsSync(f) ? (r.setHeader('content-type', T[path.extname(f)] || ''), r.end(fs.readFileSync(f))) : (r.statusCode = 404, r.end()); }).listen(0);
+  const s = http.createServer((q, r) => { const f = path.join(root, path.normalize(q.url === '/' ? 'index.html' : q.url)); fs.existsSync(f) ? (r.setHeader('content-type', T[path.extname(f)] || ''), r.end(fs.readFileSync(f))) : (r.statusCode = 404, r.end()); }).listen(0);
   const b = await P.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-sandbox'] }), url = 'http://localhost:' + s.address().port + '/', errs = [];
   await Promise.all([['sp', 390, 844], ['pc', 1280, 800]].map(async ([n, w, h]) => {
     const c = await b.createBrowserContext(), p = await c.newPage(); p.on('pageerror', e => errs.push(n + e)); p.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && errs.push(n + m.text()));
