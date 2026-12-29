@@ -1,6 +1,6 @@
 import { MODEL } from "./model.js";
 export const F = MODEL.features;
-const walk = (n, x) => { while (Array.isArray(n)) n = x[n[0]] <= n[1] ? n[2] : n[3]; return n; };
+export const walk = (n, x) => { while (Array.isArray(n)) n = x[n[0]] <= n[1] ? n[2] : n[3]; return n; };
 const vec = p => F.map(f => p[f]);
 export const logit = p => { const x = vec(p); let s = 0; for (const t of MODEL.trees) s += walk(t, x); return s; };
 export const predict = p => 1 / (1 + Math.exp(-logit(p)));
