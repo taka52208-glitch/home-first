@@ -4,7 +4,7 @@
 
 **Play:** https://taka52208-glitch.github.io/home-first/
 **Code:** https://github.com/taka52208-glitch/home-first
-**Notebook:** attached, runs end to end in under a minute
+**Notebook:** attached, runs end to end in about two minutes on a GPU
 
 ## The problem
 
@@ -21,9 +21,9 @@ Home First lets those people raise money by playing. Freerice has shown that the
 
 Everyone gets the same five pairs each day, so results can be shared and compared. Players who want to do more can give eight bowls for $4.80.
 
-Rescuers have their own tool on the same page. They type in a new listing and see its estimated chance at once. Judges can use this form to test the model on fresh inputs.
+Rescuers have their own tool on the same page. They type in a new listing and see its estimated chance at once. They can also add the first photo, which is read on their own device and never uploaded. Judges can use this form to test the model on fresh inputs.
 
-The pets in the public demo are fictional drawings, because competition data may not be shown to outsiders. On PetFinder.my, live listings would take their place. The model needs only 13 facts from each listing.
+The pets in the public demo are fictional drawings, because competition data may not be shown to outsiders. On PetFinder.my, live listings would take their place. The game needs only 13 facts from each listing.
 
 ## The model
 
@@ -36,10 +36,15 @@ The target is a home within 30 days. We used the 11,565 past listings that offer
 | Logistic regression, 13 facts | 0.620 | 0.239 |
 | **LightGBM, 13 facts (used)** | **0.689** | **0.223** |
 | LightGBM, 20 facts | 0.697 | 0.220 |
+| **LightGBM, 13 facts + first photo (rescuer form)** | **0.711** | **0.216** |
 
 AUC here is the game's own question: given one pet that found a home in 30 days and one that did not, how often does the model rank them correctly? Resampling whole rescuers gives a 95% interval of 0.673 to 0.705. The gain over age alone is 0.059 to 0.083. Adding breed, colour and state gains under 0.01, so we kept the version a rescuer can fill in by hand.
 
-We then tested each job the model does in the product, on listings it had not seen.
+**The photo adds a real but modest gain.** A frozen vision model (DINOv2 small) turns the first photo into numbers, and a second LightGBM reads them next to the 13 facts. AUC rises by 0.013 to 0.028 (95% interval). Among ten random pets, the one it ranks last had no home after 100 days 55% of the time, against 51% without the photo. Its percentages were within 4 points of the real rate in every tenth of listings. The game itself uses the 13-fact model, because its pets are drawings.
+
+The browser runs a compressed copy of the vision model. On 40 real photos its answer differed from the full model by 1.5 points at the median and 4.3 at most.
+
+We then tested each job the 13-fact model does in the product, on listings it had not seen.
 
 **It sets the difficulty.** The predicted gap between the two pets shrinks from 36 points in round one to 10 in round five. Among real pairs with those gaps, the favourite was home first 84%, 79%, 72%, 67% and 60% of the time. The rounds do get harder.
 
@@ -53,7 +58,7 @@ We then tested each job the model does in the product, on listings it had not se
 
 **It shows percentages.** We sorted listings into ten groups by predicted chance. The real rate was within 3 points of the prediction in every group.
 
-**Where it is weak.** It is 5 points too hopeful for pets with no photo and 4 points too hopeful for rescuers with a single listing. It ranks pets under six months less well (AUC about 0.62) probably because they are so alike. These are patterns, not causes. The site says so, and it never suggests skipping neutering or vaccines to improve a number.
+**Where it is weak.** It is 5 points too hopeful for pets with no photo and 4 points too hopeful for rescuers with a single listing. It ranks pets under six months less well (AUC about 0.62) probably because they are so alike. These are patterns, not causes. The photo score may reflect breed, coat or the picture itself, and we have not tested whether a better photo brings a home sooner. The site says so, and it never suggests skipping neutering or vaccines to improve a number.
 
 ## Who pays, and how the money arrives
 
@@ -74,7 +79,7 @@ We price a game at 1.5 cents: five sponsored views at $3 per 1,000. One publishe
 
 Games per player, sponsored share, gift size and hosting prices are our assumptions. A live test should measure them first. At the base rate, 10,000 monthly players would raise about $650 a month.
 
-Costs stay under 1% of income because the model is a 34 KB file that runs in the player's browser. There is no inference server and no paid API. A shelter could host the whole site for free.
+Costs stay under 1% of income because the game's model is a 34 KB file that runs in the player's browser. There is no inference server and no paid API. The photo reader loads only when a rescuer adds a photo. That first download is about 40 MB, or 0.6 cents at $0.15 per GB, and is not in the table.
 
 **What is simulated:** the sponsor, its invoice and the $4.80 gift. No real payment is taken.
 

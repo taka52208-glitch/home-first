@@ -8,17 +8,17 @@ Play: https://taka52208-glitch.github.io/home-first/
 2. After five rounds, a sponsor pays 1.5 cents for the session. The player pays nothing. Forty games fill one bowl, and players can also give $4.80 for eight bowls. The sponsor and all payments are simulated in this demo.
 3. The money goes to the pet with the longest predicted wait of the day.
 
-Rescuers can also enter a new listing and see its predicted chance.
+Rescuers can also enter a new listing, with its first photo if they like, and see its predicted chance. The photo is read on the device and never uploaded.
 
 ## Model
 
-LightGBM, 140 small trees, trained on 11,565 past PetFinder.my listings of single pets. It runs in the browser (34 KB), so there is no inference server.
+LightGBM, 140 small trees, trained on 11,565 past PetFinder.my listings of single pets. It runs in the browser (34 KB), so there is no inference server. When a rescuer adds a photo, a second LightGBM also reads features from a frozen DINOv2 small model (about 40 MB, loaded only then).
 
-| 5-fold validation, no rescuer in both train and test | Home First | Age only |
-|---|---|---|
-| AUC, home within 30 days | 0.689 | 0.618 |
+| 5-fold validation, no rescuer in both train and test | 13 facts + photo (rescuer form) | 13 facts (game) | Age only |
+|---|---|---|---|
+| AUC, home within 30 days | 0.711 | 0.689 | 0.618 |
 
-Predicted chances are within 3 points of the real rate in all ten deciles.
+Predicted chances are within 3 points of the real rate in all ten deciles (4 points with the photo). On 40 real photos the browser result differed from the full model by 1.5 points at the median and 4.3 at most.
 
 On real past listings the model has never seen (Kaggle notebook run):
 
